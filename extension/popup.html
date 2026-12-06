@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" alt="">
+    <h1>Reject Cookies</h1>
+  </header>
+
+  <label class="row">
+    <span>Reject cookie banners automatically</span>
+    <input type="checkbox" id="enabled">
+  </label>
+
+  <label class="row">
+    <span>Pause on <b id="site">this site</b></span>
+    <input type="checkbox" id="paused">
+  </label>
+
+  <p class="stat"><span id="tabCount">0</span> handled on this page · <span id="total">0</span> total</p>
+  <p class="hint" id="reloadHint" hidden>Reload the page for this to take effect.</p>
+
+  <h2>Recent</h2>
+  <ul id="log"><li class="empty">Nothing yet.</li></ul>
+
+  <script src="popup.js"></script>
+</body>
+</html>
