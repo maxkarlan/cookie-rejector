@@ -18,7 +18,7 @@ To update after editing a file, click the circular reload arrow on the extension
 
 In every frame (many banners live in iframes), in this order:
 
-1. **Known platforms**: clicks the real "Reject all" / "Necessary only" button for OneTrust, Cookiebot, Didomi, Quantcast, TrustArc, Usercentrics (including its shadow DOM), Sourcepoint, Google Funding Choices, Osano, CookieYes, Complianz, Klaro, iubenda, Termly, Borlabs, consentmanager, Civic, Cookie Script, Cookie Information, Evidon, HubSpot, Wix, Shopify and several WordPress plugins.
+1. **Known platforms**: clicks the real "Reject all" / "Necessary only" button for OneTrust, Cookiebot, Didomi, Quantcast, TrustArc, Usercentrics (including its shadow DOM), Sourcepoint, Google Funding Choices, Osano, CookieYes, Complianz, Klaro, iubenda, Termly, Borlabs, consentmanager, Civic, Cookie Script, Cookie Information, Evidon, DataGrail, HubSpot, Wix, Shopify and several WordPress plugins.
 2. **Any other banner**: finds a reject-worded button ("Reject all", "Decline", "Only necessary", "Alle ablehnen", "Tout refuser", "Rechazar"... about 12 languages) inside a box that both mentions cookies/consent and looks like a banner (fixed, sticky or a dialog).
 3. **No reject button**: opens "Manage preferences", switches every optional toggle off and clicks "Save my choices".
 4. **Still nothing** after 5 seconds: hides the banner and unlocks page scrolling. Nothing is accepted.

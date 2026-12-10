@@ -26,9 +26,9 @@
       "reject", "decline", "\\bdeny\\b", "deny all", "refuse", "disagree", "object to all", "object all",
       "do not (accept|agree|consent|sell)", "don['’]t (accept|agree|consent)", "i do not accept",
       "without (accepting|agreeing|consent)", "continue without",
-      "(necessary|essential|required|functional|strictly necessary)( cookies)? only",
+      "(necessary|essentials?|required|functional|strictly necessary)( cookies)? only",
       "only (the )?(strictly )?(necessary|essential|required)",
-      "(use|allow|accept|save) (only )?(strictly )?(necessary|essential|required)( cookies)?$",
+      "(use|allow|accept|save) (only )?(the )?(strictly )?(necessary|essentials?|required)( cookies)?( only)?$",
       "no,? thanks", "opt[ -]?out",
       // German
       "ablehnen", "nicht (akzeptieren|zustimmen|einverstanden)", "nur (technisch )?(notwendige|erforderliche|essenzielle|notwendigen)", "verweigern",
@@ -61,7 +61,7 @@
   // Strong "accept everything" wording; used to guard "save my choices" buttons.
   const ACCEPT_ALL_RE = /(accept|allow|agree|enable|consent)\w*\s+(to\s+)?(all|everything)|alle (akzeptieren|zulassen|annehmen)|tout accepter|aceptar todo|accetta tutt|aceitar tud|alles accepteren|accept & close|accept and close/i;
 
-  const SETTINGS_RE = /^(manage|customi[sz]e|cookie settings|settings|preferences|options|more options|manage (my )?(cookies|preferences|options|settings|choices)|let me choose|show purposes|einstellungen|anpassen|mehr optionen|param[eé]tr|personnaliser|g[ée]rer|configurar|personalizar|gestisci|personalizza|opzioni|instellingen|aanpassen|ustawienia|inställningar|indstillinger|asetukset)\b/i;
+  const SETTINGS_RE = /^(manage|customi[sz]e|cookie settings|settings|preferences|options|more options|manage (my )?(cookies|preferences|options|settings|choices)|let me choose|show purposes|update (my )?(preferences|settings|choices)|change (my )?(preferences|settings)|einstellungen|anpassen|mehr optionen|param[eé]tr|personnaliser|g[ée]rer|configurar|personalizar|gestisci|personalizza|opzioni|instellingen|aanpassen|ustawienia|inställningar|indstillinger|asetukset)\b/i;
 
   const SETTINGS_WORD_RE = /manage|settings|preferences|options|customi[sz]e|einstellungen|anpassen|param[eé]tr|g[ée]rer|personnaliser|configurar|personalizar|gestisci|instellingen/i;
   const ACCEPT_VERB_RE = /accept|agree|\ballow\b|akzept|zustimm|accepter|acept|accett|aceitar|accepteren|akceptuj/i;
@@ -181,6 +181,13 @@
     return true;
   }
 
+  // textContent ignores shadow DOM; banners rendered into a shadow root on the host
+  // element itself (DataGrail, Usercentrics...) need their shadow text too.
+  const deepText = (el) => (el.textContent || "") + (el.shadowRoot ? " " + (el.shadowRoot.textContent || "") : "");
+
+  // querySelectorAll over an element and, if it hosts one, its shadow root.
+  const deepQuery = (el, sel) => [...el.querySelectorAll(sel), ...(el.shadowRoot ? el.shadowRoot.querySelectorAll(sel) : [])];
+
   const parentAcrossShadow = (el) => el.parentElement || (el.getRootNode && el.getRootNode().host) || null;
 
   // ---------- clicking ----------
@@ -275,7 +282,7 @@
     let bannerOk = false;
     for (let i = 0; node && i < 14; i++) {
       if (node === document.documentElement || node === document.body) break;
-      const text = node.textContent || "";
+      const text = deepText(node);
       if (text.length > 8000) break;
       if (!textOk && STRONG_COOKIE_RE.test(text)) textOk = true;
       if (!bannerOk) {
@@ -307,9 +314,10 @@
     for (const root of roots) {
       for (const el of root.querySelectorAll(BANNER_SEL)) {
         if (el === document.body || el === document.documentElement) continue;
-        const text = el.textContent || "";
+        const text = deepText(el);
         if (text.length < 20 || text.length > 6000 || !STRONG_COOKIE_RE.test(text)) continue;
-        if (!el.querySelector("button, a, [role=button], input[type=button], input[type=submit]")) continue;
+        const btnSel = "button, a, [role=button], input[type=button], input[type=submit]";
+        if (!el.querySelector(btnSel) && !(el.shadowRoot && el.shadowRoot.querySelector(btnSel))) continue;
         if (!isVisible(el)) continue;
         let banner = null;
         let node = el;
@@ -319,7 +327,7 @@
           node = parentAcrossShadow(node);
         }
         if (!banner && (el.matches("[role=dialog], [role=alertdialog], [aria-modal=true], dialog"))) banner = el;
-        if (banner && (banner.textContent || "").length <= 8000) return banner;
+        if (banner && deepText(banner).length <= 8000) return banner;
       }
     }
     // Second pass: banners with no telltale id/class. Use their Accept / Settings buttons
@@ -331,12 +339,12 @@
         let node = parentAcrossShadow(el);
         let banner = null;
         for (let i = 0; node && node !== document.body && i < 12; i++) {
-          if ((node.textContent || "").length > 8000) break;
+          if (deepText(node).length > 8000) break;
           const pos = getComputedStyle(node).position;
           if (pos === "fixed" || pos === "sticky" || node.matches("dialog, [role=dialog], [role=alertdialog], [aria-modal=true]")) banner = node;
           node = parentAcrossShadow(node);
         }
-        if (banner && STRONG_COOKIE_RE.test(banner.textContent || "") && isVisible(banner)) return banner;
+        if (banner && STRONG_COOKIE_RE.test(deepText(banner)) && isVisible(banner)) return banner;
       }
     }
     return null;
@@ -458,7 +466,7 @@
 
     // Open preferences once, then switch everything off and save.
     if (!generic.settingsOpened && now - generic.firstSeen > 800) {
-      const s = [...banner.querySelectorAll(CLICKABLE)].find((el) => {
+      const s = deepQuery(banner, CLICKABLE).find((el) => {
         const l = labelOf(el);
         return l.length < 50 && SETTINGS_RE.test(l) && isVisible(el) && !isNavigatingLink(el) && isSafeToClick(el, "settings");
       });
@@ -471,13 +479,13 @@
 
     if (generic.settingsOpened && !generic.saved && now - generic.settingsOpened > 800) {
       const panel = findGenericBanner(roots) || banner;
-      const save = [...panel.querySelectorAll(CLICKABLE)].find((el) => {
+      const save = deepQuery(panel, CLICKABLE).find((el) => {
         const l = labelOf(el);
         return l.length < 50 && SAVE_RE.test(l) && isVisible(el) && !isNavigatingLink(el) && (REJECT_RE.test(l) || !ACCEPT_RE.test(l));
       });
       if (save) {
-        panel
-          .querySelectorAll("input[type=checkbox]:checked:not(:disabled), [role=switch][aria-checked=true]:not([aria-disabled=true]):not([disabled])")
+        deepQuery(
+          panel,"input[type=checkbox]:checked:not(:disabled), [role=switch][aria-checked=true]:not([aria-disabled=true]):not([disabled])")
           .forEach(uncheck);
         doClick(save);
         generic.saved = true;
