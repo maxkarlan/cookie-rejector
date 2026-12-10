@@ -218,6 +218,14 @@ self.RC_RULES = [
     hide: ["[data-hook=consent-banner-root]"]
   },
   {
+    name: "DataGrail",
+    detect: ["aside.dg-consent-banner", ".dg-consent-banner"],
+    reject: ["button.dg-button.reject_all", "button.reject_all"],
+    settings: ["button.dg-button.open_layer"],
+    hide: ["aside.dg-consent-banner"],
+    textReject: true
+  },
+  {
     name: "Shopify",
     detect: ["#shopify-pc__banner"],
     reject: ["#shopify-pc__banner__btn-decline"],
